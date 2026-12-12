@@ -104,6 +104,7 @@ class Agent:
             )
         print(f'seed:{seed}')
         self.ring_size = 400_000
+        self.replay_device = None
         self.device = device
         self.total_frames = total_frames
 
@@ -143,6 +144,8 @@ class Agent:
                 print(f"Warning: Unknown parameter '{key}' ignored")
 
         torch.set_default_device(self.device)
+        if self.replay_device is None:
+            self.replay_device = self.device
         torch.random.manual_seed( seed )
         self.num_actions = num_actions
 
@@ -186,7 +189,7 @@ class Agent:
 
         self.action_ema_ring = torch.zeros(self.ring_size,self.all_actions.shape[-1])
         self.reward_ring = torch.zeros(self.ring_size)
-        self.observation_ring = torch.zeros(self.ring_size, self.obs_channels, self.obs_size, self.obs_size, dtype=torch.uint8)
+        self.observation_ring = torch.zeros(self.ring_size, self.obs_channels, self.obs_size, self.obs_size, dtype=torch.uint8, device=self.replay_device)
         # model
         self.model = Pooled(self.obs_size, self.obs_channels, self.all_actions.shape[-1], self.base_channels, 1, 
                             self.action_layers)
@@ -206,7 +209,8 @@ class Agent:
     def observations(self, indexes):
         assert (indexes > self.f - self.ring_size).all()
 
-        obs = self.observation_ring[indexes%self.ring_size].float()
+        ring_indexes = (indexes % self.ring_size).to(self.observation_ring.device)
+        obs = self.observation_ring[ring_indexes].to(device=self.device, dtype=torch.float32)
         std, mean = torch.std_mean(obs, dim=(2,3), keepdim=True)
         standardized = (obs - mean) / (std+1e-8) 
         return standardized
@@ -245,7 +249,7 @@ class Agent:
             obs = torch.from_numpy(observation_rgb8).permute(2,0,1).to(self.device).float()
         resampled = F.interpolate( obs.unsqueeze(dim=0), (self.obs_size, self.obs_size), mode='area')[0]
         torch.lerp( self.observation_ema, resampled, 2**self.observation_ema_log2, out=self.observation_ema )
-        self.observation_ring[ring] = self.observation_ema.to(dtype=torch.uint8)
+        self.observation_ring[ring].copy_(self.observation_ema.to(dtype=torch.uint8))
 
         # blend the previous action into the ema buffer
         one_hot = self.all_actions[0,self.selected_action_index]
