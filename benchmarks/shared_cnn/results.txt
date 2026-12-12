@@ -1,0 +1,47 @@
+========== CPU TESTS ==========
+CORRECTNESS PASS: device=cpu batch=2 actions=6 mask=0
+BENCHMARK cpu batch=2 actions=6 mask=0 original=54.019ms optimized=9.128ms speedup=5.918x
+CORRECTNESS PASS: device=cpu batch=2 actions=6 mask=1
+BENCHMARK cpu batch=2 actions=6 mask=1 original=50.628ms optimized=50.446ms speedup=1.004x
+CORRECTNESS PASS: device=cpu batch=2 actions=6 mask=2
+BENCHMARK cpu batch=2 actions=6 mask=2 original=47.872ms optimized=35.469ms speedup=1.350x
+CORRECTNESS PASS: device=cpu batch=2 actions=6 mask=4
+BENCHMARK cpu batch=2 actions=6 mask=4 original=52.610ms optimized=26.229ms speedup=2.006x
+CORRECTNESS PASS: device=cpu batch=2 actions=6 mask=6
+BENCHMARK cpu batch=2 actions=6 mask=6 original=47.650ms optimized=36.365ms speedup=1.310x
+CORRECTNESS PASS: device=cpu batch=2 actions=6 mask=8
+BENCHMARK cpu batch=2 actions=6 mask=8 original=52.757ms optimized=20.751ms speedup=2.542x
+CORRECTNESS PASS: device=cpu batch=1 actions=6 mask=2
+BENCHMARK cpu batch=1 actions=6 mask=2 original=9.421ms optimized=7.059ms speedup=1.335x
+CORRECTNESS PASS: device=cpu batch=4 actions=6 mask=2
+BENCHMARK cpu batch=4 actions=6 mask=2 original=38.952ms optimized=25.417ms speedup=1.533x
+CORRECTNESS PASS: device=cpu batch=1 actions=18 mask=2
+BENCHMARK cpu batch=1 actions=18 mask=2 original=26.597ms optimized=19.079ms speedup=1.394x
+CORRECTNESS PASS: device=cpu batch=4 actions=18 mask=2
+BENCHMARK cpu batch=4 actions=18 mask=2 original=117.260ms optimized=76.749ms speedup=1.528x
+========== CUDA TESTS ==========
+CORRECTNESS PASS: device=cuda batch=1 actions=6 mask=0
+BENCHMARK cuda batch=1 actions=6 mask=0 original=1.854ms optimized=0.972ms speedup=1.908x
+CORRECTNESS PASS: device=cuda batch=1 actions=6 mask=1
+BENCHMARK cuda batch=1 actions=6 mask=1 original=1.974ms optimized=1.989ms speedup=0.992x
+CORRECTNESS PASS: device=cuda batch=1 actions=6 mask=2
+BENCHMARK cuda batch=1 actions=6 mask=2 original=1.932ms optimized=1.822ms speedup=1.060x
+CORRECTNESS PASS: device=cuda batch=1 actions=6 mask=4
+BENCHMARK cuda batch=1 actions=6 mask=4 original=1.880ms optimized=1.724ms speedup=1.090x
+CORRECTNESS PASS: device=cuda batch=1 actions=6 mask=6
+BENCHMARK cuda batch=1 actions=6 mask=6 original=1.857ms optimized=1.772ms speedup=1.048x
+CORRECTNESS PASS: device=cuda batch=1 actions=6 mask=8
+BENCHMARK cuda batch=1 actions=6 mask=8 original=1.788ms optimized=1.680ms speedup=1.064x
+CORRECTNESS PASS: device=cuda batch=1 actions=6 mask=2
+BENCHMARK cuda batch=1 actions=6 mask=2 original=1.840ms optimized=1.785ms speedup=1.031x
+CORRECTNESS PASS: device=cuda batch=4 actions=6 mask=2
+BENCHMARK cuda batch=4 actions=6 mask=2 original=6.136ms optimized=5.604ms speedup=1.095x
+CORRECTNESS PASS: device=cuda batch=8 actions=6 mask=2
+BENCHMARK cuda batch=8 actions=6 mask=2 original=11.925ms optimized=10.899ms speedup=1.094x
+CORRECTNESS PASS: device=cuda batch=1 actions=18 mask=2
+BENCHMARK cuda batch=1 actions=18 mask=2 original=4.551ms optimized=4.095ms speedup=1.111x
+CORRECTNESS PASS: device=cuda batch=4 actions=18 mask=2
+BENCHMARK cuda batch=4 actions=18 mask=2 original=17.719ms optimized=15.799ms speedup=1.122x
+CORRECTNESS PASS: device=cuda batch=8 actions=18 mask=2
+BENCHMARK cuda batch=8 actions=18 mask=2 original=23.913ms optimized=20.000ms speedup=1.196x
+ALL TESTS PASSED

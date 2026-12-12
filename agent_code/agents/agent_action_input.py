@@ -59,6 +59,58 @@ class Pooled(nn.Module):
                 
         return x.flatten(start_dim=1), prefinal
 
+
+    def forward_actions(self, x, action_ema):
+        """Share action-independent CNN layers across candidate actions.
+
+        x:          [batch, channels, height, width]
+        action_ema: [batch, actions, action_channels]
+        """
+        batch, actions, action_channels = action_ema.shape
+        assert x.shape[0] == batch
+
+        if x.shape[2] > 128:
+            w = (256 - x.shape[3]) // 2
+            h = (256 - x.shape[2]) // 2
+            x = F.pad(x, (w, w, h, h))
+
+        expanded = False
+        flat_actions = action_ema.reshape(
+            batch * actions, action_channels
+        )
+
+        for i, c in enumerate(self.cnns):
+            if self.action_layers & (1 << i):
+                if not expanded:
+                    x = x.repeat_interleave(actions, dim=0)
+                    expanded = True
+
+                expanded_actions = flat_actions.reshape(
+                    x.shape[0], -1, 1, 1
+                ).expand(-1, -1, x.shape[2], x.shape[3])
+
+                x = torch.cat((x, expanded_actions), dim=1)
+
+            x = c(x)
+
+            if c is self.cnns[-2]:
+                prefinal = x
+
+            if c is not self.cnns[-1]:
+                x = F.max_pool2d(
+                    x, kernel_size=3, padding=1, stride=2
+                )
+                x = F.relu(x)
+
+        if not expanded:
+            x = x.repeat_interleave(actions, dim=0)
+            prefinal = prefinal.repeat_interleave(
+                actions, dim=0
+            )
+
+        return x.flatten(start_dim=1), prefinal
+
+
 class SplitOpt:
     def __init__(self, parameters, base_lr, linear_lr, momentum=0.0):
         self.plist = list(parameters)
@@ -268,10 +320,9 @@ class Agent:
                     forward_action_ema_rate = self.action_ema_rate ** self.action_steps
                     action_emas = torch.lerp( self.all_actions[0], expanded_action_ema, forward_action_ema_rate )
 
-                    policy_observations = policy_observations.expand(self.num_actions, -1, -1, -1)
-                    action_emas = action_emas.squeeze(dim=0)
-
-                    outputs, prefinal = self.target_model( policy_observations, action_emas )
+                    outputs, prefinal = self.target_model.forward_actions(
+                        policy_observations, action_emas
+                    )
                     self.selected_action_index = outputs.argmax(dim=0).item()
         return self.selected_action_index
 
@@ -316,16 +367,12 @@ class Agent:
                 action_emas = torch.lerp(self.all_actions, expanded_history, forward_action_ema_rate)
                 action_emas = action_emas.reshape(self.train_batch * self.num_actions, -1)
 
-                expanded_observation_stacks = bootstrap_observations.unsqueeze(dim=1).expand(self.train_batch,
-                                                                                             self.num_actions,
-                                                                                             self.obs_channels,
-                                                                                             self.obs_size,
-                                                                                             self.obs_size)
-                expanded_observation_stacks = expanded_observation_stacks.reshape(self.train_batch * self.num_actions,
-                                                                                  self.obs_channels, self.obs_size,
-                                                                                  self.obs_size)
-                # evaluate the model
-                all_q, prefinal = self.target_model(expanded_observation_stacks, action_emas)
+                all_q, prefinal = self.target_model.forward_actions(
+                    bootstrap_observations,
+                    action_emas.reshape(
+                        self.train_batch, self.num_actions, -1
+                    ),
+                )
                 all_q = all_q.view(self.train_batch, self.num_actions)
 
                 target_state_values = all_q.amax(dim=1)
